@@ -2,8 +2,8 @@ Model,MAE,RMSE,R2,MAPE (%)
 Dummy (mean),2.556,3.178,-0.016,3.46
 SVR (RBF),2.567,3.193,-0.026,3.47
 Dummy (median),2.566,3.192,-0.025,3.468
-Gradient Boosting,2.576,3.191,-0.025,3.484
+Gradient Boosting,2.575,3.19,-0.024,3.482
+Random Forest,2.581,3.194,-0.027,3.493
 LinearRegression,2.56,3.181,-0.019,3.464
-Random Forest,2.576,3.193,-0.026,3.485
 Linear SVR,2.559,3.192,-0.026,3.462
 KNN,2.658,3.329,-0.116,3.599

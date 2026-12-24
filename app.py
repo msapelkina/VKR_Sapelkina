@@ -222,10 +222,11 @@ def render_admin_view(model_y1, model_y2):
         if df_y2.empty:
             st.warning("⚠️ Файл `app_assets/metrics_y2.csv` не найден. Запустите ноутбук обучения ML.")
         else:
-            best_y2 = df_y2.loc[df_y2["RMSE"].idxmin()]
+            df_y2_ml = df_y2[~df_y2["Model"].str.startswith("Dummy")]
+            best_y2 = df_y2_ml.iloc[0] if not df_y2_ml.empty else df_y2.iloc[0]
             st.info(
-                f"🏆 **Лучшая модель:** `{best_y2['Model']}` "
-                f"(минимальные MAE = {best_y2['MAE']:.3f} и RMSE = {best_y2['RMSE']:.3f}, R² = {best_y2['R2']:.3f})"
+                f"🏆 **Лучшая модель (по 10-Fold CV):** `{best_y2['Model']}` "
+                f"(Test MAE = {best_y2['MAE']:.3f}, Test RMSE = {best_y2['RMSE']:.3f}, R² = {best_y2['R2']:.3f})"
             )
             st.markdown(df_y2.style.format(fmt_dict).hide(axis="index").to_html(), unsafe_allow_html=True)
 
@@ -236,7 +237,7 @@ def render_admin_view(model_y1, model_y2):
             orientation="h",
             text="RMSE",
             color="RMSE",
-            color_continuous_scale=["#08306b", "#08519c", "#2171b5", "#4292c6", "#6baed6", "#9ecae1"],
+            color_continuous_scale="Blues_r",
             title="Сравнение ошибки RMSE по моделям (чем меньше, тем лучше)",
         )
         fig_y2.update_traces(texttemplate="%{text:.2f}", textposition="outside")
@@ -272,26 +273,25 @@ def render_admin_view(model_y1, model_y2):
         st.subheader("Важность признаков лучших моделей (по итогам 10-Fold CV)")
         col_c1, col_c2 = st.columns(2)
 
-        def render_model_importance(model, title_str, container):
+        def render_model_importance(model, title_str, container, csv_fallback_path=None):
             with container:
-                if hasattr(model, "coef_"):
+                if csv_fallback_path and os.path.exists(csv_fallback_path):
+                    df_imp = pd.read_csv(csv_fallback_path)
+                    x_label = "Permutation Importance"
+                    df_imp = df_imp.rename(columns={"Важность": x_label}).sort_values(by=x_label, ascending=True)
+                elif hasattr(model, "coef_"):
                     vals = model.coef_.ravel()
                     x_label = "Коэффициент регрессии"
+                    df_imp = pd.DataFrame({"Признак": FEATURE_NAMES, x_label: vals}).sort_values(by=x_label, ascending=True)
                 elif hasattr(model, "feature_importances_"):
                     vals = model.feature_importances_
                     x_label = "Важность признака (Gini)"
+                    df_imp = pd.DataFrame({"Признак": FEATURE_NAMES, x_label: vals}).sort_values(by=x_label, ascending=True)
                 else:
                     st.info(
-                        f"Модель **{type(model).__name__}** является нелинейной (ядро RBF) и не имеет "
-                        "прямых линейных коэффициентов. Оценка важности через Permutation Importance (5-Fold CV) "
-                        "приведена в исследовательском ноутбуке."
+                        f"Файл `{csv_fallback_path}` не найден. Запустите ячейку сохранения важности признаков в ноутбуке ML."
                     )
                     return
-
-                df_imp = pd.DataFrame({
-                    "Признак": FEATURE_NAMES,
-                    x_label: vals
-                }).sort_values(by=x_label, ascending=True)
 
                 fig_imp = px.bar(
                     df_imp,
@@ -309,13 +309,14 @@ def render_admin_view(model_y1, model_y2):
             model_y1,
             f"Модуль упругости (y1) — {type(model_y1).__name__}",
             col_c1,
+            csv_fallback_path="app_assets/feature_importance_y1.csv",
         )
         render_model_importance(
             model_y2,
             f"Прочность при растяжении (y2) — {type(model_y2).__name__}",
             col_c2,
         )
-
+        
 def main():
     st.set_page_config(
         page_title="ВКР Data Science — Прогнозирование свойств композитов",
