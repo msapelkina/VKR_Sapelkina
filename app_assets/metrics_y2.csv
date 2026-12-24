@@ -1,5 +1,5 @@
 Model,MAE,RMSE,R2,MAPE (%)
-Random Forest,378.12,471.597,0.007,16.591
+Random Forest,378.358,473.243,-0.0,16.583
 Gradient Boosting,379.917,472.79,0.002,16.684
 SVR (RBF),380.204,474.198,-0.004,16.628
 Dummy (median),379.254,473.524,-0.001,16.612
